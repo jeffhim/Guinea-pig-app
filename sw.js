@@ -1,4 +1,4 @@
-var CACHE_NAME = 'gp-tracker-v7';
+var CACHE_NAME = 'gp-tracker-v8';
 var URLS_TO_CACHE = [
   './',
   './index.html',
