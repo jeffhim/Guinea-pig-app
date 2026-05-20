@@ -1533,6 +1533,7 @@ const firebaseConfig = {
               <button class="history-tab-btn active" data-htab="medHistoryPanel">💊 Meds</button>
               <button class="history-tab-btn" data-htab="symptomHistoryPanel">🩺 Symptoms</button>
               <button class="history-tab-btn" data-htab="foodHistoryPanel">🥗 Food</button>
+              <button class="history-tab-btn" data-htab="notesHistoryPanel">📝 Notes</button>
             </div>
             <div class="history-panel active" id="medHistoryPanel">
               <div class="history-empty"><i class="fas fa-pills"></i>Select a date range and tap Load.</div>
@@ -1542,6 +1543,9 @@ const firebaseConfig = {
             </div>
             <div class="history-panel" id="foodHistoryPanel">
               <div class="history-empty"><i class="fas fa-utensils"></i>Select a date range and tap Load.</div>
+            </div>
+            <div class="history-panel" id="notesHistoryPanel">
+              <div class="history-empty"><i class="fas fa-sticky-note"></i>Select a date range and tap Load.</div>
             </div>
           </div>
         </div>
@@ -3097,7 +3101,7 @@ function loadHistory() {
   }
 
   // Show loading in all panels
-  ['medHistoryPanel', 'symptomHistoryPanel', 'foodHistoryPanel'].forEach(function(id) {
+  ['medHistoryPanel', 'symptomHistoryPanel', 'foodHistoryPanel', 'notesHistoryPanel'].forEach(function(id) {
     $(id).innerHTML = '<div class="history-loading"><i class="fas fa-spinner"></i> Loading...</div>';
   });
 
@@ -3118,7 +3122,7 @@ function loadHistory() {
     buildHistoryPigFilter();
     renderAllHistory();
   }).catch(function(err) {
-    ['medHistoryPanel', 'symptomHistoryPanel', 'foodHistoryPanel'].forEach(function(id) {
+    ['medHistoryPanel', 'symptomHistoryPanel', 'foodHistoryPanel', 'notesHistoryPanel'].forEach(function(id) {
       $(id).innerHTML = '<div class="history-empty"><i class="fas fa-exclamation-triangle"></i>Error: ' + escapeHtml(err.message) + '</div>';
     });
   });
@@ -3150,6 +3154,7 @@ function renderAllHistory() {
   renderMedHistory();
   renderSymptomHistory();
   renderFoodHeatmap();
+  renderNotesHistory();
 }
 
 function renderMedHistory() {
@@ -3352,6 +3357,71 @@ function renderFoodHeatmap() {
   freqHtml += '</div>';
 
   panel.innerHTML = html + freqHtml;
+}
+
+function renderNotesHistory(searchQuery) {
+  var panel = $('notesHistoryPanel');
+  var routines = historyCache.routines || {};
+  var q = (searchQuery || '').toLowerCase().trim();
+
+  var dates = Object.keys(routines).sort().reverse();
+
+  // Collect notes entries
+  var entries = [];
+  dates.forEach(function(dateKey) {
+    var data = routines[dateKey];
+    var note = (data && data.notes) ? data.notes.trim() : '';
+    if (!note) return;
+    if (q && note.toLowerCase().indexOf(q) === -1) return;
+    entries.push({ date: dateKey, note: note });
+  });
+
+  // Build search bar (always shown)
+  var searchHtml = '<div style="margin-bottom:12px;">' +
+    '<div style="position:relative;">' +
+    '<i class="fas fa-search" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;"></i>' +
+    '<input type="text" id="notesSearchInput" placeholder="Search notes\u2026" value="' + escapeHtml(q) + '" ' +
+    'style="width:100%;padding:8px 12px 8px 32px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;box-sizing:border-box;">' +
+    '</div></div>';
+
+  if (entries.length === 0) {
+    var msg = q ? 'No notes matching "' + escapeHtml(q) + '".' : 'No notes recorded in this range.';
+    panel.innerHTML = searchHtml + '<div class="history-empty"><i class="fas fa-sticky-note"></i>' + msg + '</div>';
+    attachNotesSearchHandler();
+    return;
+  }
+
+  var listHtml = '';
+  entries.forEach(function(entry) {
+    var noteText = escapeHtml(entry.note);
+    // Highlight search matches
+    if (q) {
+      var regex = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+      noteText = noteText.replace(regex, '<mark style="background:var(--warning);color:#000;border-radius:2px;padding:0 2px;">$1</mark>');
+    }
+    listHtml += '<div class="symptom-log-item" style="flex-direction:column;align-items:flex-start;gap:4px;">' +
+      '<span class="symptom-log-date"><i class="fas fa-calendar-day" style="margin-right:4px;"></i>' + formatDate(entry.date) + '</span>' +
+      '<div style="font-size:13px;color:var(--text);line-height:1.5;white-space:pre-wrap;word-break:break-word;">' + noteText + '</div>' +
+      '</div>';
+  });
+
+  var countLabel = entries.length + ' note' + (entries.length !== 1 ? 's' : '') + (q ? ' matching "' + escapeHtml(q) + '"' : '');
+  var summaryHtml = '<div style="margin-bottom:8px;font-size:12px;color:var(--text-muted);font-weight:600;">' + countLabel + '</div>';
+
+  panel.innerHTML = searchHtml + summaryHtml + listHtml;
+  attachNotesSearchHandler();
+}
+
+function attachNotesSearchHandler() {
+  var input = $('notesSearchInput');
+  if (!input) return;
+  input.addEventListener('input', function() {
+    renderNotesHistory(this.value);
+  });
+  // Keep focus + cursor position after re-render
+  var len = input.value.length;
+  input.focus();
+  input.setSelectionRange(len, len);
 }
 
 // ---- Library (Google Drive PDFs) ----
