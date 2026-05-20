@@ -1529,6 +1529,10 @@ const firebaseConfig = {
               <span style="font-size:12px;color:var(--text-secondary);font-weight:600;">Filter pig:</span>
               <div class="history-pig-filter" id="historyPigFilter"></div>
             </div>
+            <div style="position:relative;margin-bottom:12px;" id="historySearchWrap">
+              <i class="fas fa-search" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;pointer-events:none;"></i>
+              <input type="text" id="historyNotesSearch" placeholder="Search notes…" style="width:100%;padding:9px 12px 9px 32px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;box-sizing:border-box;">
+            </div>
             <div class="history-tabs">
               <button class="history-tab-btn active" data-htab="medHistoryPanel">💊 Meds</button>
               <button class="history-tab-btn" data-htab="symptomHistoryPanel">🩺 Symptoms</button>
@@ -3362,7 +3366,7 @@ function renderFoodHeatmap() {
 function renderNotesHistory(searchQuery) {
   var panel = $('notesHistoryPanel');
   var routines = historyCache.routines || {};
-  var q = (searchQuery || '').toLowerCase().trim();
+  var q = (typeof searchQuery === 'string' ? searchQuery : ($('historyNotesSearch') ? $('historyNotesSearch').value : '')).toLowerCase().trim();
 
   var dates = Object.keys(routines).sort().reverse();
 
@@ -3376,18 +3380,9 @@ function renderNotesHistory(searchQuery) {
     entries.push({ date: dateKey, note: note });
   });
 
-  // Build search bar (always shown)
-  var searchHtml = '<div style="margin-bottom:12px;">' +
-    '<div style="position:relative;">' +
-    '<i class="fas fa-search" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;"></i>' +
-    '<input type="text" id="notesSearchInput" placeholder="Search notes\u2026" value="' + escapeHtml(q) + '" ' +
-    'style="width:100%;padding:8px 12px 8px 32px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;box-sizing:border-box;">' +
-    '</div></div>';
-
   if (entries.length === 0) {
     var msg = q ? 'No notes matching "' + escapeHtml(q) + '".' : 'No notes recorded in this range.';
-    panel.innerHTML = searchHtml + '<div class="history-empty"><i class="fas fa-sticky-note"></i>' + msg + '</div>';
-    attachNotesSearchHandler();
+    panel.innerHTML = '<div class="history-empty"><i class="fas fa-sticky-note"></i>' + msg + '</div>';
     return;
   }
 
@@ -3408,20 +3403,7 @@ function renderNotesHistory(searchQuery) {
   var countLabel = entries.length + ' note' + (entries.length !== 1 ? 's' : '') + (q ? ' matching "' + escapeHtml(q) + '"' : '');
   var summaryHtml = '<div style="margin-bottom:8px;font-size:12px;color:var(--text-muted);font-weight:600;">' + countLabel + '</div>';
 
-  panel.innerHTML = searchHtml + summaryHtml + listHtml;
-  attachNotesSearchHandler();
-}
-
-function attachNotesSearchHandler() {
-  var input = $('notesSearchInput');
-  if (!input) return;
-  input.addEventListener('input', function() {
-    renderNotesHistory(this.value);
-  });
-  // Keep focus + cursor position after re-render
-  var len = input.value.length;
-  input.focus();
-  input.setSelectionRange(len, len);
+  panel.innerHTML = summaryHtml + listHtml;
 }
 
 // ---- Library (Google Drive PDFs) ----
@@ -3847,6 +3829,22 @@ function setupEventHandlers() {
     }
   });
   $('historyLoadBtn').addEventListener('click', function() { loadHistory(); });
+  $('historyNotesSearch').addEventListener('input', function() {
+    var q = this.value;
+    // Auto-switch to Notes tab when user types
+    if (q.trim()) {
+      document.querySelectorAll('.history-tab-btn').forEach(function(b) { b.classList.remove('active'); });
+      document.querySelectorAll('.history-panel').forEach(function(p) { p.classList.remove('active'); });
+      document.querySelector('[data-htab="notesHistoryPanel"]').classList.add('active');
+      $('notesHistoryPanel').classList.add('active');
+    }
+    // If data is loaded, filter notes; otherwise trigger load first
+    if (historyCache.routines) {
+      renderNotesHistory(q);
+    } else if (q.trim()) {
+      loadHistory();
+    }
+  });
   document.querySelectorAll('.history-tab-btn').forEach(function(btn) {
     btn.addEventListener('click', function() {
       document.querySelectorAll('.history-tab-btn').forEach(function(b) { b.classList.remove('active'); });
