@@ -1188,6 +1188,148 @@
       align-items: center;
     }
 
+    /* ---- Vet Questions ---- */
+    .vet-questions-section { margin-top: 4px; }
+    .vet-q-input-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .vet-q-input-row input {
+      flex: 1;
+      font-size: 14px;
+    }
+    .vet-q-list { list-style: none; padding: 0; margin: 0; }
+    .vet-q-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+    .vet-q-item input[type="checkbox"] { flex-shrink: 0; }
+    .vet-q-item .q-text { flex: 1; line-height: 1.4; }
+    .vet-q-item .q-text.asked { text-decoration: line-through; opacity: 0.5; }
+    .vet-q-del { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 14px; padding: 2px 4px; flex-shrink: 0; }
+    .vet-card-questions { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+    .vet-card-q {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 13px;
+    }
+    .vet-card-q input[type="checkbox"] { flex-shrink: 0; cursor: pointer; }
+    .vet-card-q .q-text.asked { text-decoration: line-through; opacity: 0.5; }
+
+    /* ---- Routine Photos ---- */
+    .routine-photos { margin-top: 16px; }
+    .routine-photos-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .photo-upload-area {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.2s;
+      margin-bottom: 10px;
+    }
+    .photo-upload-area:hover, .photo-upload-area:active {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: rgba(var(--primary-rgb, 76,175,80), 0.05);
+    }
+    .photo-upload-area i { font-size: 22px; margin-bottom: 4px; display: block; }
+    .photo-upload-area p { font-size: 12px; margin: 0; }
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 8px;
+    }
+    .photo-card {
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      box-shadow: 0 1px 4px var(--shadow);
+    }
+    .photo-card img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      cursor: pointer;
+      display: block;
+    }
+    .photo-card-info {
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+    .photo-card-caption {
+      color: var(--text);
+      line-height: 1.3;
+      word-break: break-word;
+      max-height: 2.6em;
+      overflow: hidden;
+    }
+    .photo-card-time { color: var(--text-muted); margin-top: 2px; }
+    .photo-card-del {
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 11px;
+      padding: 0;
+      float: right;
+      opacity: 0.6;
+    }
+    .photo-card-del:hover { opacity: 1; }
+
+    /* ---- Routine Item Management ---- */
+    .routine-manage-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .checklist-item .item-del-btn {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 2px 6px;
+      margin-left: auto;
+      flex-shrink: 0;
+      opacity: 0.6;
+    }
+    .checklist-item .item-del-btn:hover { opacity: 1; }
+    .checklist.edit-mode .item-del-btn { display: inline-block; }
+    .checklist.edit-mode .checklist-item { pointer-events: none; }
+    .checklist.edit-mode .item-del-btn { pointer-events: auto; }
+    .restore-defaults-btn {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: none;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      cursor: pointer;
+      margin-top: 6px;
+      width: 100%;
+    }
+    .restore-defaults-btn:hover { color: var(--primary); border-color: var(--primary); }
+
     /* ---- Library Tab ---- */
     .library-search {
       position: relative;
@@ -1491,6 +1633,25 @@ const firebaseConfig = {
           <i class="fas fa-save"></i> Save Notes
         </button>
 
+        <!-- Daily Photos -->
+        <div class="routine-photos">
+          <div class="routine-photos-title"><i class="fas fa-camera"></i> Daily Photos</div>
+          <div class="photo-upload-area" id="photoUploadArea">
+            <i class="fas fa-camera-retro"></i>
+            <p>Tap to add a photo</p>
+          </div>
+          <input type="file" id="routinePhotoInput" accept="image/*" style="display:none;">
+          <div id="photoCaptionWrap" style="display:none;margin-bottom:10px;">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="text" id="photoCaptionInput" placeholder="Add a caption (optional)…" style="flex:1;font-size:14px;">
+              <button class="btn btn-primary btn-sm" id="photoSaveBtn"><i class="fas fa-check"></i></button>
+              <button class="btn btn-secondary btn-sm" id="photoCancelBtn"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="photoPreviewThumb" style="margin-top:6px;"></div>
+          </div>
+          <div class="photo-grid" id="routinePhotoGrid"></div>
+        </div>
+
         <!-- Health Observations -->
         <div class="med-section" style="border-top-color:var(--warning);">
           <div class="med-section-title" style="color:var(--warning);">
@@ -1531,13 +1692,14 @@ const firebaseConfig = {
             </div>
             <div style="position:relative;margin-bottom:12px;" id="historySearchWrap">
               <i class="fas fa-search" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;pointer-events:none;"></i>
-              <input type="text" id="historyNotesSearch" placeholder="Search notes…" style="width:100%;padding:9px 12px 9px 32px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;box-sizing:border-box;">
+              <input type="text" id="historyNotesSearch" placeholder="Search notes &amp; photo captions…" style="width:100%;padding:9px 12px 9px 32px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;box-sizing:border-box;">
             </div>
             <div class="history-tabs">
               <button class="history-tab-btn active" data-htab="medHistoryPanel">💊 Meds</button>
               <button class="history-tab-btn" data-htab="symptomHistoryPanel">🩺 Symptoms</button>
               <button class="history-tab-btn" data-htab="foodHistoryPanel">🥗 Food</button>
               <button class="history-tab-btn" data-htab="notesHistoryPanel">📝 Notes</button>
+              <button class="history-tab-btn" data-htab="photosHistoryPanel">📷 Photos</button>
             </div>
             <div class="history-panel active" id="medHistoryPanel">
               <div class="history-empty"><i class="fas fa-pills"></i>Select a date range and tap Load.</div>
@@ -1550,6 +1712,9 @@ const firebaseConfig = {
             </div>
             <div class="history-panel" id="notesHistoryPanel">
               <div class="history-empty"><i class="fas fa-sticky-note"></i>Select a date range and tap Load.</div>
+            </div>
+            <div class="history-panel" id="photosHistoryPanel">
+              <div class="history-empty"><i class="fas fa-camera"></i>Select a date range and tap Load.</div>
             </div>
           </div>
         </div>
@@ -1756,6 +1921,16 @@ const firebaseConfig = {
     <div class="form-group">
       <label>Follow-up Date</label>
       <input type="date" id="vetFollowUp">
+    </div>
+    <div class="form-group">
+      <label><i class="fas fa-question-circle" style="margin-right:4px;color:var(--primary);"></i>Questions to Ask</label>
+      <div class="vet-questions-section">
+        <div class="vet-q-input-row">
+          <input type="text" id="vetQuestionInput" placeholder="Type a question to ask the vet…">
+          <button class="btn btn-primary btn-sm" id="vetAddQuestionBtn" type="button"><i class="fas fa-plus"></i></button>
+        </div>
+        <ul class="vet-q-list" id="vetQuestionList"></ul>
+      </div>
     </div>
     <div class="form-group">
       <label>Documents &amp; Photos</label>
@@ -2536,7 +2711,10 @@ var defaultRoutineItems = [
 var customRoutineItems = [];
 
 function getAllRoutineItems() {
-  return defaultRoutineItems.concat(customRoutineItems);
+  var visibleDefaults = defaultRoutineItems.filter(function(item) {
+    return hiddenDefaultItems.indexOf(item.key) === -1;
+  });
+  return visibleDefaults.concat(customRoutineItems);
 }
 
 function loadCustomRoutineItems() {
@@ -2760,6 +2938,8 @@ function renderRoutine() {
         '<span class="check-label">' + item.label + countLabel + '</span>';
       if (item.custom) {
         html += '<button class="custom-item-del" data-delkey="' + item.key + '" title="Remove item">×</button>';
+      } else {
+        html += '<button class="item-del-btn" data-hidekey="' + item.key + '" title="Hide item"><i class="fas fa-eye-slash"></i></button>';
       }
       html += '</li>';
 
@@ -2857,6 +3037,230 @@ function renderRoutine() {
         e.stopPropagation();
         deleteCustomItem(this.dataset.delkey);
       });
+    });
+
+    // Default item hide buttons
+    checklist.querySelectorAll('[data-hidekey]').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        hideDefaultItem(this.dataset.hidekey);
+      });
+    });
+  });
+
+  // Render photos for this day
+  renderRoutinePhotos();
+}
+
+// ---- Vet Questions (in-modal management) ----
+var vetQuestions = []; // array of { text: string, asked: boolean }
+
+function renderVetQuestions() {
+  var list = $('vetQuestionList');
+  var html = '';
+  vetQuestions.forEach(function(q, i) {
+    html += '<li class="vet-q-item">' +
+      '<input type="checkbox"' + (q.asked ? ' checked' : '') + ' data-qidx="' + i + '">' +
+      '<span class="q-text' + (q.asked ? ' asked' : '') + '">' + escapeHtml(q.text) + '</span>' +
+      '<button class="vet-q-del" data-qdelidx="' + i + '" title="Remove"><i class="fas fa-times"></i></button>' +
+      '</li>';
+  });
+  list.innerHTML = html;
+
+  // Attach checkbox toggles
+  list.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
+    cb.addEventListener('change', function() {
+      var idx = parseInt(this.dataset.qidx);
+      vetQuestions[idx].asked = this.checked;
+      renderVetQuestions();
+    });
+  });
+  // Attach delete buttons
+  list.querySelectorAll('.vet-q-del').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var idx = parseInt(this.dataset.qdelidx);
+      vetQuestions.splice(idx, 1);
+      renderVetQuestions();
+    });
+  });
+}
+
+function addVetQuestion() {
+  var input = $('vetQuestionInput');
+  var text = input.value.trim();
+  if (!text) return;
+  vetQuestions.push({ text: text, asked: false });
+  input.value = '';
+  renderVetQuestions();
+}
+
+function toggleVetCardQuestion(gpId, visitId, qIdx, isAsked) {
+  db.collection('guineaPigs').doc(gpId).collection('vetVisits').doc(visitId).get().then(function(doc) {
+    if (!doc.exists) return;
+    var data = doc.data();
+    var qs = data.questions || [];
+    if (qs[qIdx]) {
+      qs[qIdx].asked = isAsked;
+      return db.collection('guineaPigs').doc(gpId).collection('vetVisits').doc(visitId).update({ questions: qs });
+    }
+  }).catch(function(err) {
+    toast('Error: ' + err.message, true);
+  });
+}
+
+// ---- Daily Photos (routine tab) ----
+var pendingPhotoFile = null;
+
+function renderRoutinePhotos() {
+  var dateKey = dateStr(routineDate);
+  loadRoutine(dateKey).then(function(data) {
+    var grid = $('routinePhotoGrid');
+    var photos = (data && data.photos) || [];
+    if (photos.length === 0) {
+      grid.innerHTML = '';
+      return;
+    }
+    var html = '';
+    photos.forEach(function(photo, i) {
+      html += '<div class="photo-card">' +
+        '<img src="' + photo.url + '" onclick="previewImage(\'' + photo.url.replace(/'/g, "\\'") + '\')">' +
+        '<div class="photo-card-info">' +
+          (photo.caption ? '<div class="photo-card-caption">' + escapeHtml(photo.caption) + '</div>' : '') +
+          '<div class="photo-card-time">' + (photo.time || '') +
+            '<button class="photo-card-del" data-photoidx="' + i + '" title="Delete photo"><i class="fas fa-trash-alt"></i></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    });
+    grid.innerHTML = html;
+
+    // Attach delete listeners
+    grid.querySelectorAll('.photo-card-del').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var idx = parseInt(this.dataset.photoidx);
+        deleteRoutinePhoto(idx);
+      });
+    });
+  });
+}
+
+function deleteRoutinePhoto(idx) {
+  showConfirmDialog('Delete this photo?', function() {
+    var dateKey = dateStr(routineDate);
+    loadRoutine(dateKey).then(function(data) {
+      var photos = (data && data.photos) || [];
+      photos.splice(idx, 1);
+      return saveRoutine(dateKey, { photos: photos });
+    }).then(function() {
+      toast('Photo deleted');
+      renderRoutinePhotos();
+    });
+  });
+}
+
+function saveRoutinePhoto(base64, caption) {
+  var dateKey = dateStr(routineDate);
+  loadRoutine(dateKey).then(function(data) {
+    var photos = (data && data.photos) || [];
+    photos.push({
+      url: base64,
+      caption: caption || '',
+      time: getNowTimeStr()
+    });
+    return saveRoutine(dateKey, { photos: photos });
+  }).then(function() {
+    toast('Photo saved!');
+    pendingPhotoFile = null;
+    $('photoCaptionWrap').style.display = 'none';
+    $('photoCaptionInput').value = '';
+    $('photoPreviewThumb').innerHTML = '';
+    renderRoutinePhotos();
+  }).catch(function(err) {
+    toast('Error saving photo: ' + err.message, true);
+  });
+}
+
+// ---- History: Photos panel ----
+function renderPhotosHistory(searchQuery) {
+  var panel = $('photosHistoryPanel');
+  var routines = historyCache.routines || {};
+  var q = (typeof searchQuery === 'string' ? searchQuery : ($('historyNotesSearch') ? $('historyNotesSearch').value : '')).toLowerCase().trim();
+  var dates = Object.keys(routines).sort().reverse();
+
+  var entries = [];
+  dates.forEach(function(dateKey) {
+    var data = routines[dateKey];
+    var photos = (data && data.photos) || [];
+    photos.forEach(function(photo, i) {
+      var caption = photo.caption || '';
+      if (q && caption.toLowerCase().indexOf(q) === -1) return;
+      entries.push({ date: dateKey, photo: photo, idx: i });
+    });
+  });
+
+  if (entries.length === 0) {
+    var msg = q ? 'No photos with captions matching "' + escapeHtml(q) + '".' : 'No photos recorded in this range.';
+    panel.innerHTML = '<div class="history-empty"><i class="fas fa-camera"></i>' + msg + '</div>';
+    return;
+  }
+
+  var countLabel = entries.length + ' photo' + (entries.length !== 1 ? 's' : '') + (q ? ' matching "' + escapeHtml(q) + '"' : '');
+  var html = '<div style="margin-bottom:8px;font-size:12px;color:var(--text-muted);font-weight:600;">' + countLabel + '</div>';
+  html += '<div class="photo-grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr));">';
+  entries.forEach(function(entry) {
+    var captionText = escapeHtml(entry.photo.caption || '');
+    if (q && captionText) {
+      var regex = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+      captionText = captionText.replace(regex, '<mark style="background:var(--warning);color:#000;border-radius:2px;padding:0 2px;">$1</mark>');
+    }
+    html += '<div class="photo-card">' +
+      '<img src="' + entry.photo.url + '" onclick="previewImage(\'' + entry.photo.url.replace(/'/g, "\\'") + '\')">' +
+      '<div class="photo-card-info">' +
+        '<div class="photo-card-caption">' + (captionText || '<em style="opacity:0.4;">no caption</em>') + '</div>' +
+        '<div class="photo-card-time">' + formatDate(entry.date) + (entry.photo.time ? ' ' + entry.photo.time : '') + '</div>' +
+      '</div>' +
+    '</div>';
+  });
+  html += '</div>';
+  panel.innerHTML = html;
+}
+
+// ---- Food Item Management (hide defaults, restore) ----
+var hiddenDefaultItems = []; // keys of default items that are hidden
+
+function loadHiddenDefaults() {
+  return db.collection('settings').doc('routineItems').get().then(function(doc) {
+    if (doc.exists && doc.data().hiddenDefaults) {
+      hiddenDefaultItems = doc.data().hiddenDefaults;
+    } else {
+      hiddenDefaultItems = [];
+    }
+  }).catch(function() { hiddenDefaultItems = []; });
+}
+
+function saveHiddenDefaults() {
+  return db.collection('settings').doc('routineItems').set({ hiddenDefaults: hiddenDefaultItems }, { merge: true });
+}
+
+function hideDefaultItem(key) {
+  showConfirmDialog('Hide "' + (defaultRoutineItems.find(function(i) { return i.key === key; }) || {}).label + '" from the checklist?', function() {
+    if (hiddenDefaultItems.indexOf(key) === -1) {
+      hiddenDefaultItems.push(key);
+    }
+    saveHiddenDefaults().then(function() {
+      toast('Item hidden');
+      renderRoutine();
+    });
+  });
+}
+
+function restoreAllDefaults() {
+  showConfirmDialog('Restore all hidden default items?', function() {
+    hiddenDefaultItems = [];
+    saveHiddenDefaults().then(function() {
+      toast('Defaults restored');
+      renderRoutine();
     });
   });
 }
