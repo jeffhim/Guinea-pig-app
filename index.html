@@ -1498,6 +1498,8 @@ const firebaseConfig = {
             <i class="fas fa-notes-medical"></i> Health Observations
           </div>
           <div id="healthObsList"></div>
+          <button class="add-routine-item-btn" id="addHealthObsBtn"><i class="fas fa-plus"></i> Add observation</button>
+          <button class="add-routine-item-btn" id="restoreHealthDefaultsBtn" style="display:none;color:var(--primary);border-color:var(--primary);margin-top:6px;" onclick="restoreAllHealthDefaults()"><i class="fas fa-undo"></i> Restore hidden items</button>
         </div>
 
         <!-- Medication Schedule -->
@@ -1724,6 +1726,44 @@ const firebaseConfig = {
     <div class="modal-actions">
       <button class="btn btn-secondary" id="routineItemCancelBtn">Cancel</button>
       <button class="btn btn-primary" id="routineItemSaveBtn"><i class="fas fa-check"></i> Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Health Observation Modal -->
+<div class="modal-overlay" id="healthObsModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 class="modal-title">Add Health Observation</h2>
+    <div class="form-group">
+      <label>Name *</label>
+      <input type="text" id="healthObsName" placeholder="e.g. Sneezing, Eye discharge, Bloating">
+    </div>
+    <div class="form-group">
+      <label>Emoji Icon</label>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;" id="healthEmojiPicker">
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="🔴" style="font-size:20px;padding:6px 10px;">🔴</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="🟡" style="font-size:20px;padding:6px 10px;">🟡</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="🟤" style="font-size:20px;padding:6px 10px;">🟤</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="🟠" style="font-size:20px;padding:6px 10px;">🟠</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="⚪" style="font-size:20px;padding:6px 10px;">⚪</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="🤧" style="font-size:20px;padding:6px 10px;">🤧</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="👁️" style="font-size:20px;padding:6px 10px;">👁️</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="🩸" style="font-size:20px;padding:6px 10px;">🩸</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="🫁" style="font-size:20px;padding:6px 10px;">🫁</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="🦷" style="font-size:20px;padding:6px 10px;">🦷</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="🦠" style="font-size:20px;padding:6px 10px;">🦠</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="💧" style="font-size:20px;padding:6px 10px;">💧</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="⚠️" style="font-size:20px;padding:6px 10px;">⚠️</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="🩹" style="font-size:20px;padding:6px 10px;">🩹</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="🌡️" style="font-size:20px;padding:6px 10px;">🌡️</button>
+        <button class="btn btn-secondary btn-sm health-emoji-pick" data-emoji="💩" style="font-size:20px;padding:6px 10px;">💩</button>
+      </div>
+      <input type="text" id="healthObsEmoji" placeholder="Or type a custom emoji..." maxlength="4" style="margin-top:8px;width:100px;text-align:center;font-size:24px;">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="healthObsCancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="healthObsSaveBtn"><i class="fas fa-check"></i> Add</button>
     </div>
   </div>
 </div>
@@ -2733,21 +2773,108 @@ function deleteCustomItem(key) {
 }
 
 // ---- Health Observations ----
-var healthObsItems = [
+var defaultHealthObsItems = [
   { key: 'calciumUrine', label: 'Calcium Urine', icon: '🟡' },
   { key: 'looseStool', label: 'Loose Stool', icon: '🟤' }
 ];
+var customHealthObsItems = [];
+var hiddenHealthObsDefaults = [];
+
+function getAllHealthObsItems() {
+  var visibleDefaults = defaultHealthObsItems.filter(function(item) {
+    return hiddenHealthObsDefaults.indexOf(item.key) === -1;
+  });
+  return visibleDefaults.concat(customHealthObsItems);
+}
+
+function loadCustomHealthObs() {
+  return db.collection('settings').doc('healthObs').get().then(function(doc) {
+    if (doc.exists) {
+      if (doc.data().items) customHealthObsItems = doc.data().items;
+      if (doc.data().hiddenDefaults) hiddenHealthObsDefaults = doc.data().hiddenDefaults;
+    }
+  }).catch(function() {
+    customHealthObsItems = [];
+    hiddenHealthObsDefaults = [];
+  });
+}
+
+function saveCustomHealthObs() {
+  return db.collection('settings').doc('healthObs').set({
+    items: customHealthObsItems,
+    hiddenDefaults: hiddenHealthObsDefaults
+  }, { merge: true });
+}
+
+function addCustomHealthObs(label, icon) {
+  var key = 'custom_' + label.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
+  var existing = getAllHealthObsItems().map(function(i) { return i.key; });
+  if (existing.indexOf(key) !== -1) {
+    key = key + '_' + Date.now().toString(36);
+  }
+  customHealthObsItems.push({ key: key, label: label, icon: icon || '⚠️', custom: true });
+  return saveCustomHealthObs();
+}
+
+function removeHealthObs(key) {
+  // Check if it's a default item → hide it
+  var isDefault = defaultHealthObsItems.find(function(i) { return i.key === key; });
+  if (isDefault) {
+    var label = isDefault.label;
+    showConfirmDialog('Remove "' + label + '" from health observations? You can restore it later.', function() {
+      if (hiddenHealthObsDefaults.indexOf(key) === -1) {
+        hiddenHealthObsDefaults.push(key);
+      }
+      saveCustomHealthObs().then(function() {
+        toast('Item removed');
+        renderHealthObs();
+        updateRestoreHealthBtn();
+      });
+    });
+  } else {
+    // Custom item → delete it
+    var item = customHealthObsItems.find(function(i) { return i.key === key; });
+    label = item ? item.label : key;
+    showConfirmDialog('Remove "' + label + '" from health observations?', function() {
+      customHealthObsItems = customHealthObsItems.filter(function(i) { return i.key !== key; });
+      saveCustomHealthObs().then(function() {
+        toast('Item removed');
+        renderHealthObs();
+      });
+    });
+  }
+}
+
+function restoreAllHealthDefaults() {
+  showConfirmDialog('Restore all hidden health observation items?', function() {
+    hiddenHealthObsDefaults = [];
+    saveCustomHealthObs().then(function() {
+      toast('Default items restored');
+      renderHealthObs();
+      updateRestoreHealthBtn();
+    });
+  });
+}
+
+function updateRestoreHealthBtn() {
+  var btn = $('restoreHealthDefaultsBtn');
+  if (btn) {
+    btn.style.display = hiddenHealthObsDefaults.length > 0 ? 'inline-flex' : 'none';
+  }
+}
 
 function renderHealthObs() {
   var dateKey = dateStr(routineDate);
+  var obsItems = getAllHealthObsItems();
   loadRoutine(dateKey).then(function(data) {
     var container = $('healthObsList');
     var html = '';
-    healthObsItems.forEach(function(obs) {
+    obsItems.forEach(function(obs) {
       var affected = (data && data['health_' + obs.key]) || [];
       html += '<div class="health-obs-item">';
       html += '<span class="obs-icon">' + obs.icon + '</span>';
       html += '<span class="obs-label">' + obs.label + '</span>';
+      html += '<button class="custom-item-del health-obs-del" data-rmobs="' + obs.key + '" title="Remove">×</button>';
       html += '</div>';
       html += '<div class="health-obs-pigs" data-obskey="' + obs.key + '" style="padding:0 0 10px 42px;">';
       guineaPigs.forEach(function(gp) {
@@ -2782,6 +2909,16 @@ function renderHealthObs() {
         saveRoutine(dateKey, update).then(function() { renderHealthObs(); });
       });
     });
+
+    // Attach delete handlers for health obs items
+    container.querySelectorAll('[data-rmobs]').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        removeHealthObs(this.dataset.rmobs);
+      });
+    });
+
+    updateRestoreHealthBtn();
   });
 }
 
@@ -3295,7 +3432,7 @@ function renderSymptomHistory() {
     var data = routines[dateKey];
     var daySymptoms = [];
 
-    healthObsItems.forEach(function(obs) {
+    getAllHealthObsItems().forEach(function(obs) {
       var affected = (data['health_' + obs.key]) || [];
       if (pigFilter !== 'all') {
         affected = affected.filter(function(p) { return p === pigFilter; });
@@ -3853,6 +3990,35 @@ function setupEventHandlers() {
     });
   });
 
+  // Add health observation modal
+  $('addHealthObsBtn').addEventListener('click', function() {
+    $('healthObsName').value = '';
+    $('healthObsEmoji').value = '';
+    document.querySelectorAll('.health-emoji-pick').forEach(function(b) { b.style.outline = ''; b.style.background = ''; });
+    openModal('healthObsModal');
+  });
+  document.querySelectorAll('.health-emoji-pick').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.health-emoji-pick').forEach(function(b) { b.style.outline = ''; b.style.background = ''; });
+      this.style.outline = '2px solid var(--primary)';
+      this.style.background = 'var(--surface-hover)';
+      $('healthObsEmoji').value = this.dataset.emoji;
+    });
+  });
+  $('healthObsCancelBtn').addEventListener('click', function() { closeModal('healthObsModal'); });
+  $('healthObsSaveBtn').addEventListener('click', function() {
+    var name = $('healthObsName').value.trim();
+    if (!name) { toast('Please enter a name', true); return; }
+    var emoji = $('healthObsEmoji').value.trim() || '⚠️';
+    addCustomHealthObs(name, emoji).then(function() {
+      closeModal('healthObsModal');
+      toast(emoji + ' ' + name + ' added!');
+      renderHealthObs();
+    }).catch(function(err) {
+      toast('Error: ' + err.message, true);
+    });
+  });
+
   // Medication
   $('addMedBtn').addEventListener('click', function() { openMedModal(); });
   $('medCancelBtn').addEventListener('click', function() { closeModal('medModal'); });
@@ -4032,6 +4198,7 @@ function enterApp() {
   loadMedications();
   loadCustomRoutineItems();
   loadHiddenDefaults();
+  loadCustomHealthObs();
 }
 
 // ---- Boot ----
